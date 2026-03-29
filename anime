@@ -1,0 +1,214 @@
+// Simulated Database using Memory
+let currentUser = null;
+const API_AVATAR = "file:///C:/Users/barin/.gemini/antigravity/brain/de6a3dac-8b77-4181-80fe-09b8ab9224bd/anime_avatar_1774818396080.png";
+
+let posts = [
+    {
+        id: "post_1",
+        author: "MechaFan_99",
+        avatar: API_AVATAR,
+        image: "file:///C:/Users/barin/.gemini/antigravity/brain/de6a3dac-8b77-4181-80fe-09b8ab9224bd/anime_post_1_1774818454384.png",
+        desc: "Such a breathtaking view from the latest episode of Neon Horizon. The scale of the mechas is insane! What did you guys think of the finale?",
+        timestamp: "2 hours ago",
+        comments: [
+            { author: "Sakura_T", text: "The animation budget was off the charts!" }
+        ]
+    },
+    {
+        id: "post_2",
+        author: "Sakura_T",
+        avatar: API_AVATAR,
+        image: "file:///C:/Users/barin/.gemini/antigravity/brain/de6a3dac-8b77-4181-80fe-09b8ab9224bd/anime_post_2_1774818486659.png",
+        desc: "Found this gorgeous official art of them relaxing under the sakura trees. I almost cried when I saw this. Pure magic. ✨",
+        timestamp: "5 hours ago",
+        comments: [
+            { author: "MechaFan_99", text: "Truly a masterpiece ending to their arc." },
+            { author: "ZeroTwo", text: "So beautiful!! 😭" }
+        ]
+    }
+];
+
+let chatMessages = [
+    { author: "System", text: "Welcome to the AnimeVerse Global Lobby!", isSystem: true },
+    { author: "MechaFan_99", text: "Anyone watching the new Gundam release?" },
+    { author: "Sakura_T", text: "Yes! But no spoilers yet please, I'm only on EP 2." }
+];
+
+// Elements
+const viewAuth = document.getElementById('view-auth');
+const viewFeed = document.getElementById('view-feed');
+const viewChat = document.getElementById('view-chat');
+const navBar = document.getElementById('main-nav');
+const navButtons = document.querySelectorAll('.nav-links .nav-btn');
+
+// Authentication Handler
+document.getElementById('auth-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const userEl = document.getElementById('auth-username');
+    currentUser = userEl.value.trim();
+    if (currentUser) {
+        document.getElementById('nav-username').textContent = currentUser;
+        
+        // Push welcome message
+        chatMessages.push({ author: "System", text: `${currentUser} joined the lobby.`, isSystem: true });
+        
+        viewAuth.classList.remove('active');
+        navBar.style.display = 'flex';
+        navigate('feed');
+    }
+});
+
+function logout() {
+    currentUser = null;
+    navBar.style.display = 'none';
+    navigate('auth');
+    document.getElementById('auth-username').value = '';
+}
+
+// Navigation Router
+function navigate(route) {
+    viewAuth.classList.remove('active');
+    viewFeed.classList.remove('active');
+    viewChat.classList.remove('active');
+    
+    // reset nav styling
+    navButtons.forEach(btn => btn.classList.remove('active'));
+
+    if (route === 'auth') {
+        viewAuth.classList.add('active');
+    } else if (route === 'feed') {
+        viewFeed.classList.add('active');
+        navButtons[0].classList.add('active');
+        renderFeed();
+    } else if (route === 'chat') {
+        viewChat.classList.add('active');
+        navButtons[1].classList.add('active');
+        renderChat();
+    }
+}
+
+// Feed Rendering
+function renderFeed() {
+    const container = document.getElementById('feed-container');
+    container.innerHTML = '';
+
+    posts.forEach(post => {
+        let commentsHTML = post.comments.map(c => 
+            `<div class="comment"><strong>${c.author}</strong> <span>${c.text}</span></div>`
+        ).join('');
+
+        const postHTML = `
+            <div class="post-card glass">
+                <div class="post-header">
+                    <img src="${post.avatar}" alt="${post.author}">
+                    <div class="post-meta">
+                        <h4>${post.author}</h4>
+                        <span>${post.timestamp}</span>
+                    </div>
+                </div>
+                <img src="${post.image}" class="post-image" alt="Post Request">
+                <p class="post-desc">${post.desc}</p>
+                
+                <div class="comments-section" id="comments-${post.id}">
+                    ${commentsHTML}
+                </div>
+                <div class="comment-input">
+                    <input type="text" id="comment-input-${post.id}" placeholder="Add a comment...">
+                    <button class="btn-primary" onclick="addComment('${post.id}')" style="padding: 0.5rem 1rem;">Post</button>
+                </div>
+            </div>
+        `;
+        container.innerHTML += postHTML;
+    });
+}
+
+window.addComment = (postId) => {
+    const input = document.getElementById(`comment-input-${postId}`);
+    const text = input.value.trim();
+    if(!text || !currentUser) return;
+
+    const post = posts.find(p => p.id === postId);
+    post.comments.push({ author: currentUser, text });
+    renderFeed(); // Re-render to show new comment
+};
+
+// Chat Rendering
+function renderChat() {
+    const container = document.getElementById('chat-messages');
+    container.innerHTML = '';
+    
+    chatMessages.forEach(msg => {
+        const isSelf = msg.author === currentUser;
+        const msgHTML = `
+            <div class="chat-bubble ${msg.isSystem ? 'system' : (isSelf ? 'self' : 'other')}">
+                ${!msg.isSystem && !isSelf ? `<span class="chat-author">${msg.author}</span>` : ''}
+                <div class="chat-text" style="${msg.isSystem ? 'background:transparent; color:#adb5bd; font-size:0.85rem; text-align:center;' : ''}">
+                    ${msg.text}
+                </div>
+            </div>
+        `;
+        container.innerHTML += msgHTML;
+    });
+    container.scrollTop = container.scrollHeight;
+}
+
+document.getElementById('chat-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = document.getElementById('chat-input-text');
+    const text = input.value.trim();
+    if(text && currentUser) {
+        chatMessages.push({ author: currentUser, text });
+        input.value = '';
+        renderChat();
+    }
+});
+
+// File Upload Logic (Converting image to Base64 locally)
+const uploadModal = document.getElementById('upload-modal');
+const fileInput = document.getElementById('upload-file');
+const dropArea = document.getElementById('drop-area');
+const previewImage = document.getElementById('preview-image');
+let currentUploadDataUrl = null;
+
+window.openUploadModal = () => uploadModal.classList.add('active');
+window.closeUploadModal = () => {
+    uploadModal.classList.remove('active');
+    fileInput.value = '';
+    document.getElementById('upload-desc').value = '';
+    previewImage.style.display = 'none';
+    currentUploadDataUrl = null;
+    dropArea.querySelector('.drop-text').style.display = 'block';
+};
+
+fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            currentUploadDataUrl = e.target.result;
+            previewImage.src = currentUploadDataUrl;
+            previewImage.style.display = 'block';
+            dropArea.querySelector('.drop-text').style.display = 'none';
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
+document.getElementById('upload-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const desc = document.getElementById('upload-desc').value.trim();
+    
+    if (currentUploadDataUrl && desc) {
+        posts.unshift({
+            id: `post_${Date.now()}`,
+            author: currentUser,
+            avatar: API_AVATAR,
+            image: currentUploadDataUrl,
+            desc: desc,
+            timestamp: "Just now",
+            comments: []
+        });
+        closeUploadModal();
+        navigate('feed'); // Go to feed to see new post
+    }
+});
